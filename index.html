@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1701: Monsoon Solenoid</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="game-id">G1701</span>
+        <h1>Monsoon Solenoid</h1>
+      </div>
+
+      <div class="hud-strip" id="hud-strip" aria-live="polite">
+        <div class="hud-pill">
+          <span class="hud-label">Level</span>
+          <span class="hud-value" id="hud-level">1/4 · Calm Terrace</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Solenoid Pulses</span>
+          <span class="hud-value" id="hud-pulses">0</span>
+          <span class="pulse-cycle" id="hud-cycle" title="Every 3rd activation reverses conveyors">
+            <span class="cycle-dot"></span>
+            <span class="cycle-dot"></span>
+            <span class="cycle-dot"></span>
+          </span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Switches</span>
+          <span class="hud-value" id="hud-switches">0 / 1</span>
+        </div>
+        <div class="hud-pill water-pill">
+          <span class="hud-label">Water Level</span>
+          <div class="water-meter">
+            <div class="water-meter-fill" id="hud-water-fill"></div>
+          </div>
+          <span class="hud-value" id="hud-water-text">Calm</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Status</span>
+          <span class="hud-value status-badge" id="hud-status">Ready</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-sound" class="btn btn-icon" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-pause" class="btn btn-secondary" disabled>Pause</button>
+        <button id="btn-restart" class="btn btn-secondary" disabled>Restart</button>
+        <button id="btn-levels-top" class="btn btn-ghost">Levels</button>
+      </div>
+    </header>
+
+    <main class="stage-wrapper">
+      <div class="canvas-frame">
+        <canvas id="game-canvas" width="960" height="580"></canvas>
+
+        <!-- Dynamic HUD Toast Banner -->
+        <div id="game-toast" class="game-toast hidden" role="status"></div>
+
+        <!-- Level 1 Tutorial Helper Bar -->
+        <div id="tutorial-banner" class="tutorial-banner hidden"></div>
+
+        <!-- Title Screen Overlay -->
+        <section id="screen-title" class="overlay active">
+          <div class="modal-card title-card">
+            <div class="badge-row">
+              <span class="tag">ID: G1701</span>
+              <span class="tag tag-accent">Terrace-Sluice Platformer</span>
+            </div>
+            <h2 class="hero-title">Monsoon Solenoid</h2>
+            <p class="hero-desc">
+              Navigate flooded hillside paddy terraces during the monsoon. Pulse magnetic solenoid coils
+              to unlock pin-lock gates, reverse conveyor currents every 3rd activation, and escape before the rising water claims the sluice!
+            </p>
+
+            <div class="controls-panel">
+              <h3>Controls</h3>
+              <div class="controls-grid">
+                <div class="control-item"><kbd>A</kbd> / <kbd>←</kbd><span>Move Left</span></div>
+                <div class="control-item"><kbd>D</kbd> / <kbd>→</kbd><span>Move Right</span></div>
+                <div class="control-item"><kbd>W</kbd> / <kbd>Space</kbd> / <kbd>↑</kbd><span>Jump</span></div>
+                <div class="control-item"><kbd>E</kbd><span>Activate Solenoid</span></div>
+                <div class="control-item"><kbd>R</kbd><span>Restart Level</span></div>
+                <div class="control-item"><kbd>Click</kbd><span>Click Nearby Switches &amp; UI</span></div>
+              </div>
+            </div>
+
+            <div class="modal-actions">
+              <button id="btn-start" class="btn btn-primary btn-lg">Start Game</button>
+              <button id="btn-open-levels" class="btn btn-secondary btn-lg">Select Level</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Level Selection Overlay -->
+        <section id="screen-levels" class="overlay">
+          <div class="modal-card levels-card">
+            <div class="modal-header">
+              <h2>Select Terrace Level</h2>
+              <button id="btn-back-title" class="btn btn-ghost">Back</button>
+            </div>
+            <div id="level-grid" class="level-grid"></div>
+          </div>
+        </section>
+
+        <!-- Pause Overlay -->
+        <section id="screen-pause" class="overlay">
+          <div class="modal-card compact-card">
+            <h2>Game Paused</h2>
+            <p id="pause-subtitle" class="muted-text">Monsoon sluices held steady.</p>
+            <div class="modal-actions vertical">
+              <button id="btn-resume" class="btn btn-primary btn-lg">Resume</button>
+              <button id="btn-pause-restart" class="btn btn-secondary">Restart Level</button>
+              <button id="btn-pause-levels" class="btn btn-ghost">Level Select</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Level Completed Overlay -->
+        <section id="screen-complete" class="overlay">
+          <div class="modal-card compact-card">
+            <div class="status-icon success">✓</div>
+            <h2>Level Completed!</h2>
+            <p id="complete-message" class="muted-text"></p>
+            <div class="stats-row">
+              <div class="stat-box">
+                <span class="stat-label">Solenoid Pulses</span>
+                <span class="stat-num" id="complete-pulses">0</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Time</span>
+                <span class="stat-num" id="complete-time">0.0s</span>
+              </div>
+            </div>
+            <div class="modal-actions">
+              <button id="btn-next-level" class="btn btn-primary btn-lg">Next Level</button>
+              <button id="btn-replay-level" class="btn btn-secondary">Replay</button>
+              <button id="btn-complete-levels" class="btn btn-ghost">Levels</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Game Over Overlay -->
+        <section id="screen-gameover" class="overlay">
+          <div class="modal-card compact-card">
+            <div class="status-icon danger">!</div>
+            <h2>Game Over</h2>
+            <p id="gameover-reason" class="muted-text">The monsoon claimed the terrace.</p>
+            <div class="modal-actions">
+              <button id="btn-gameover-restart" class="btn btn-primary btn-lg">Restart Level</button>
+              <button id="btn-gameover-levels" class="btn btn-secondary">Level Select</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Final Victory Overlay -->
+        <section id="screen-victory" class="overlay">
+          <div class="modal-card victory-card">
+            <div class="status-icon victory">★</div>
+            <div class="badge-row">
+              <span class="tag tag-accent">All 4 Terraces Cleared</span>
+            </div>
+            <h2>Final Sluice Mastered!</h2>
+            <p class="hero-desc">
+              You synchronized every magnetic solenoid across the hillside paddies, reversed the monsoon conveyors,
+              and opened the final sluice gate ahead of the storm surge.
+            </p>
+            <div class="stats-row">
+              <div class="stat-box">
+                <span class="stat-label">Final Level Pulses</span>
+                <span class="stat-num" id="victory-pulses">0</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Final Level Time</span>
+                <span class="stat-num" id="victory-time">0.0s</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Total Campaign Pulses</span>
+                <span class="stat-num" id="victory-total-pulses">0</span>
+              </div>
+            </div>
+            <div class="modal-actions">
+              <button id="btn-play-again" class="btn btn-primary btn-lg">Play From Level 1</button>
+              <button id="btn-victory-levels" class="btn btn-secondary">Level Select</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
